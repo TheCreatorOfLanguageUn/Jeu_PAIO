@@ -5,7 +5,6 @@ import pygame
 GREEN = (0, 192, 0)
 BROWN = (128, 64, 32)
 
-
 # Définition d'un objet dessiné
 class Object:
     x = [0, 0]
@@ -24,24 +23,37 @@ class Object:
         self.render = pygame.Rect(self.x[0]-self.size[0]/2,
             self.x[1]-self.size[1]/2, self.size[0], self.size[1])
 
+# Définition d'un écran
+class Screen:
+    x = [0, 0]
 
-# Notre personnage !
+    def __init__(self, w: int, h: int):
+        self.screen = pygame.display.set_mode((w, h))
+
+    def draw(self, object: Object, color: tuple):
+        if abs(object.x[0]+object.size[0]/2-self.x[0]) <= self.screen.get_width() or abs(object.x[1]+object.size[1]/2-self.x[1]) <= self.screen.get_height():
+            show_object = pygame.Rect(object.x[0]-object.size[0]/2-self.x[0], object.x[1]-object.size[1]/2-self.x[1], object.size[0], object.size[1])
+            pygame.draw.rect(self.screen, color, show_object)
+
+
+# Objets principaux
 Oswaldo = Object([640, 360], [40, 40])
-
-#Le sol
 Ground = Object([640, 710], [1280, 20])
 
 # Initialisation du rendu graphique
+
 pygame.init()
 pygame.display.set_caption("PAIO")
-screen = pygame.display.set_mode((1280, 720))
+Camera = Screen(1280, 720)
 playing = True
 
 # JEU ASSUMANT QUE LA TERRE EST PLATE #
 while playing:
+    # Gestion des collisions
     if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2:
         Oswaldo.v[1] = 0
         Oswaldo.x[1] = Ground.x[1]-(Ground.size[1]+Oswaldo.size[1])/2
+
     # Gestion du clavier
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -67,9 +79,10 @@ while playing:
     Oswaldo.update()
 
     # Rendu final
-    screen.fill("black")
-    pygame.draw.rect(screen, GREEN, Oswaldo.render)
-    pygame.draw.rect(screen, BROWN, Ground.render)
+    Camera.screen.fill("black")
+    Camera.x[0] = Oswaldo.x[0]-Camera.screen.get_width()/2
+    Camera.draw(Oswaldo, GREEN)
+    Camera.draw(Ground, BROWN)
     pygame.display.flip()
 
 # Fin du jeu
