@@ -85,9 +85,13 @@ pygame.display.set_caption("PAIO")
 Camera = Screen(1280, 720)
 Oswaldo = ImgObject(START_POINT, "images\\Oswaldo.png")
 playing = True
+timer = 0
 
 ## JEU ASSUMANT QUE LA TERRE EST PLATE ##
 while playing:
+    # Gestion du compteur
+    timer += 1
+
     # Gestion des collisions
     if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2 and Oswaldo.x[1] <= Ground.x[1]-Ground.size[1]/2 and Oswaldo.x[1] <= Ground.x[1]+Ground.size[1]/2 and Oswaldo.x[0] <= Ground.x[0]+Ground.size[0]/2  and Oswaldo.x[0] >= Ground.x[0]-Ground.size[0]/2:
         Oswaldo.v[1] = 0
@@ -115,6 +119,11 @@ while playing:
     # Mise à jour du rendu d'Oswaldo
     if (Oswaldo.v[0] > 0 and not Oswaldo.flipped) or (Oswaldo.v[0] < 0 and Oswaldo.flipped):
         Oswaldo.flip_image(False)
+    if timer == 2000:
+        Oswaldo.x = START_POINT.copy()
+        Oswaldo.v[0] = 0
+        Oswaldo.v[1] = 0
+        timer = 0
     Oswaldo.update()
 
     # Rendu final
