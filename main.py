@@ -1,11 +1,22 @@
 ### Code source du jeu PAIO ###
 import pygame
 
+def load_image(img_name: str):
+    try:
+        loaded_img = pygame.image.load(img_name).convert_alpha()
+        return loaded_img
+    except pygame.error as e:
+        print(f"Impossible de charger l'image : {e}")
+        return pygame.Surface((40, 40))
+
 # Couleurs
 GREEN = (0, 192, 0)
 BROWN = (128, 64, 32)
 
-# Définition d'un objet dessiné
+# Endroit d'apparition
+START_POINT = [0, 700]
+
+# Définition d'un objet rectangle
 class Object:
     x = [0, 0]
     v = [0, 0]
@@ -23,6 +34,16 @@ class Object:
         self.render = pygame.Rect(self.x[0]-self.size[0]/2,
             self.x[1]-self.size[1]/2, self.size[0], self.size[1])
 
+# Définition d'un objet image
+class ImgObject(Object):
+
+    def __init__(self, x: list, image_name: str):
+        self.image = load_image(image_name)
+        super().__init__(x, self.image.get_size())
+
+    def update(self):
+        super().update()
+
 # Définition d'un écran
 class Screen:
     x = [0, 0]
@@ -35,9 +56,12 @@ class Screen:
             show_object = pygame.Rect(object.x[0]-object.size[0]/2-self.x[0], object.x[1]-object.size[1]/2-self.x[1], object.size[0], object.size[1])
             pygame.draw.rect(self.screen, color, show_object)
 
+    def draw_image(self, object: ImgObject):
+        if abs(object.x[0]+object.size[0]/2-self.x[0]) <= self.screen.get_width() or abs(object.x[1]+object.size[1]/2-self.x[1]) <= self.screen.get_height():
+            show_object = pygame.Rect(object.x[0]-object.size[0]/2-self.x[0], object.x[1]-object.size[1]/2-self.x[1], object.size[0], object.size[1])
+            self.screen.blit(object.image, show_object)
 
 # Objets principaux
-Oswaldo = Object([640, 360], [40, 40])
 Ground = Object([640, 710], [1280, 20])
 
 # Initialisation du rendu graphique
@@ -45,12 +69,13 @@ Ground = Object([640, 710], [1280, 20])
 pygame.init()
 pygame.display.set_caption("PAIO")
 Camera = Screen(1280, 720)
+Oswaldo = ImgObject(START_POINT, "images\\Oswaldo.png")
 playing = True
 
 # JEU ASSUMANT QUE LA TERRE EST PLATE #
 while playing:
     # Gestion des collisions
-    if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2:
+    if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2 and Oswaldo.x[1] <= Ground.x[1]-Ground.size[1]/2 and Oswaldo.x[1] <= Ground.x[1]+Ground.size[1]/2 and Oswaldo.x[0] <= Ground.x[0]+Ground.size[0]/2  and Oswaldo.x[0] >= Ground.x[0]-Ground.size[0]/2:
         Oswaldo.v[1] = 0
         Oswaldo.x[1] = Ground.x[1]-(Ground.size[1]+Oswaldo.size[1])/2
 
@@ -81,7 +106,8 @@ while playing:
     # Rendu final
     Camera.screen.fill("black")
     Camera.x[0] = Oswaldo.x[0]-Camera.screen.get_width()/2
-    Camera.draw(Oswaldo, GREEN)
+    Camera.x[1] = Oswaldo.x[1]-Camera.screen.get_height()/2
+    Camera.draw_image(Oswaldo)
     Camera.draw(Ground, BROWN)
     pygame.display.flip()
 
