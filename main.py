@@ -1,6 +1,11 @@
 ### Code source du jeu PAIO ###
+
+## Bibliothèques ##
 import pygame
 
+
+## Fonctions
+# Fonction d'import d'images
 def load_image(img_name: str):
     try:
         loaded_img = pygame.image.load(img_name).convert_alpha()
@@ -9,13 +14,8 @@ def load_image(img_name: str):
         print(f"Impossible de charger l'image : {e}")
         return pygame.Surface((40, 40))
 
-# Couleurs
-GREEN = (0, 192, 0)
-BROWN = (128, 64, 32)
 
-# Endroit d'apparition
-START_POINT = [0, 700]
-
+## Classes
 # Définition d'un objet rectangle
 class Object:
     x = [0, 0]
@@ -36,6 +36,7 @@ class Object:
 
 # Définition d'un objet image
 class ImgObject(Object):
+    flipped = False
 
     def __init__(self, x: list, image_name: str):
         self.image = load_image(image_name)
@@ -43,6 +44,11 @@ class ImgObject(Object):
 
     def update(self):
         super().update()
+
+    def flip_image(self, horiz_or_ver: bool):
+        self.image = pygame.transform.flip(self.image, not horiz_or_ver, horiz_or_ver)
+        self.flipped = not self.flipped
+
 
 # Définition d'un écran
 class Screen:
@@ -61,18 +67,26 @@ class Screen:
             show_object = pygame.Rect(object.x[0]-object.size[0]/2-self.x[0], object.x[1]-object.size[1]/2-self.x[1], object.size[0], object.size[1])
             self.screen.blit(object.image, show_object)
 
+
+## Variables
+# Couleurs
+GREEN = (0, 192, 0)
+BROWN = (128, 64, 32)
+
+# Endroit d'apparition
+START_POINT = [0, 700]
+
 # Objets principaux
 Ground = Object([640, 710], [1280, 20])
 
 # Initialisation du rendu graphique
-
 pygame.init()
 pygame.display.set_caption("PAIO")
 Camera = Screen(1280, 720)
 Oswaldo = ImgObject(START_POINT, "images\\Oswaldo.png")
 playing = True
 
-# JEU ASSUMANT QUE LA TERRE EST PLATE #
+## JEU ASSUMANT QUE LA TERRE EST PLATE ##
 while playing:
     # Gestion des collisions
     if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2 and Oswaldo.x[1] <= Ground.x[1]-Ground.size[1]/2 and Oswaldo.x[1] <= Ground.x[1]+Ground.size[1]/2 and Oswaldo.x[0] <= Ground.x[0]+Ground.size[0]/2  and Oswaldo.x[0] >= Ground.x[0]-Ground.size[0]/2:
@@ -93,14 +107,14 @@ while playing:
         elif event.type == pygame.KEYUP and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             Oswaldo.v[0] = 0
 
-    # Gestion de la gravité et des sauts
+    # Gestion de la gravité, des sauts et des déplacements
     Oswaldo.v[1] += 1/(Ground.x[1]-Oswaldo.x[1])
     Oswaldo.x[1] += Oswaldo.v[1]
-
-    # Gestion des déplacements
     Oswaldo.x[0] += Oswaldo.v[0]
 
     # Mise à jour du rendu d'Oswaldo
+    if (Oswaldo.v[0] > 0 and not Oswaldo.flipped) or (Oswaldo.v[0] < 0 and Oswaldo.flipped):
+        Oswaldo.flip_image(False)
     Oswaldo.update()
 
     # Rendu final
