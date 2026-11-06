@@ -1,11 +1,14 @@
 ### Code source du jeu PAIO ###
 
+
+
 ## Bibliothèques ##
 import pygame
 
 
+
 ## Fonctions
-# Fonction d'import d'images
+# Fonction d'importation d'images
 def load_image(img_name: str):
     try:
         loaded_img = pygame.image.load(img_name).convert_alpha()
@@ -13,6 +16,7 @@ def load_image(img_name: str):
     except pygame.error as e:
         print(f"Impossible de charger l'image : {e}")
         return pygame.Surface((40, 40))
+
 
 
 ## Classes
@@ -56,6 +60,7 @@ class Screen:
 
     def __init__(self, w: int, h: int):
         self.screen = pygame.display.set_mode((w, h))
+        self.font = pygame.font.SysFont("Consolas", 30)
 
     def draw(self, object: Object, color: tuple):
         if abs(object.x[0]+object.size[0]/2-self.x[0]) <= self.screen.get_width() or abs(object.x[1]+object.size[1]/2-self.x[1]) <= self.screen.get_height():
@@ -66,6 +71,11 @@ class Screen:
         if abs(object.x[0]+object.size[0]/2-self.x[0]) <= self.screen.get_width() or abs(object.x[1]+object.size[1]/2-self.x[1]) <= self.screen.get_height():
             show_object = pygame.Rect(object.x[0]-object.size[0]/2-self.x[0], object.x[1]-object.size[1]/2-self.x[1], object.size[0], object.size[1])
             self.screen.blit(object.image, show_object)
+
+    def draw_text(self, text: str, text_pos: tuple, text_color = (128, 128, 128)):
+        showed_text = self.font.render(text, True, text_color)
+        self.screen.blit(showed_text, text_pos)
+
 
 
 ## Variables
@@ -83,14 +93,14 @@ Ground = Object([640, 710], [1280, 20])
 pygame.init()
 pygame.display.set_caption("PAIO")
 Camera = Screen(1280, 720)
-Oswaldo = ImgObject(START_POINT, "images\\Oswaldo.png")
+Oswaldo = ImgObject(START_POINT.copy(), "images\\Oswaldo.png")
 playing = True
-timer = 0
+timer = pygame.time.Clock()
+
+
 
 ## JEU ASSUMANT QUE LA TERRE EST PLATE ##
 while playing:
-    # Gestion du compteur
-    timer += 1
 
     # Gestion des collisions
     if Ground.x[1]-Oswaldo.x[1] <= (Ground.size[1]+Oswaldo.size[1])/2 and Oswaldo.x[1] <= Ground.x[1]-Ground.size[1]/2 and Oswaldo.x[1] <= Ground.x[1]+Ground.size[1]/2 and Oswaldo.x[0] <= Ground.x[0]+Ground.size[0]/2  and Oswaldo.x[0] >= Ground.x[0]-Ground.size[0]/2:
@@ -119,20 +129,23 @@ while playing:
     # Mise à jour du rendu d'Oswaldo
     if (Oswaldo.v[0] > 0 and not Oswaldo.flipped) or (Oswaldo.v[0] < 0 and Oswaldo.flipped):
         Oswaldo.flip_image(False)
-    if timer == 2000:
-        Oswaldo.x = START_POINT.copy()
-        Oswaldo.v[0] = 0
-        Oswaldo.v[1] = 0
-        timer = 0
     Oswaldo.update()
 
-    # Rendu final
+    # Rendu final (dessiner le texte après le reste)
     Camera.screen.fill("black")
     Camera.x[0] = Oswaldo.x[0]-Camera.screen.get_width()/2
     Camera.x[1] = Oswaldo.x[1]-Camera.screen.get_height()/2
     Camera.draw_image(Oswaldo)
     Camera.draw(Ground, BROWN)
+    Camera.draw_text("X: "+str(int(Oswaldo.x[0]))+" Y: "+str(int(Oswaldo.x[1])), (0, 600), (192, 0, 0))
+    Camera.draw_text("Temps: "+str(int(11-(pygame.time.get_ticks()%(1050*10))/1050)), (900, 600), (0, 192, 0))
     pygame.display.flip()
+
+    # Gestion du temps
+    if pygame.time.get_ticks()%(1050*10) <= 1:
+        Oswaldo.x = START_POINT.copy()
+        Oswaldo.v = [0, 0]
+    timer.tick(1200)
 
 # Fin du jeu
 pygame.quit()
