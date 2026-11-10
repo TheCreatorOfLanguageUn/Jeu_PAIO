@@ -17,6 +17,18 @@ def load_image(img_name: str):
         print(f"Impossible de charger l'image : {e}")
         return pygame.Surface((40, 40))
 
+#Fonction de lecture de sons
+def play_music(mus_path: str, loop: bool):
+    pygame.mixer.music.stop()
+    pygame.mixer.music.load(mus_path)
+    if loop:
+        pygame.mixer.music.play(-1)
+    else:
+        pygame.mixer.music.play(0)
+
+def play_sound(snd_path: str):
+    sound = pygame.mixer.Sound(snd_path)
+    sound.play()
 
 
 ## Classes
@@ -82,6 +94,7 @@ class Screen:
 # Couleurs
 GREEN = (0, 192, 0)
 BROWN = (128, 64, 32)
+RED = (192, 0, 0)
 
 # Endroit d'apparition
 START_POINT = [0, 700]
@@ -93,9 +106,10 @@ Ground = Object([640, 710], [1280, 20])
 pygame.init()
 pygame.display.set_caption("PAIO")
 Camera = Screen(1280, 720)
-Oswaldo = ImgObject(START_POINT.copy(), "images\\Oswaldo.png")
+Oswaldo = ImgObject(START_POINT.copy(), "images/Oswaldo.png")
 playing = True
 timer = pygame.time.Clock()
+play_music("musics\\MainTheme.mp3", True)
 
 
 
@@ -118,6 +132,7 @@ while playing:
             Oswaldo.v[0] = 1
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and Oswaldo.x[1] == Ground.x[1]-(Ground.size[1]+Oswaldo.size[1])/2:
             Oswaldo.v[1] = -2.1
+            play_sound("sounds/Jump.wav")
         elif event.type == pygame.KEYUP and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             Oswaldo.v[0] = 0
 
@@ -137,12 +152,13 @@ while playing:
     Camera.x[1] = Oswaldo.x[1]-Camera.screen.get_height()/2
     Camera.draw_image(Oswaldo)
     Camera.draw(Ground, BROWN)
-    Camera.draw_text("X: "+str(int(Oswaldo.x[0]))+" Y: "+str(int(Oswaldo.x[1])), (0, 600), (192, 0, 0))
-    Camera.draw_text("Temps: "+str(int(11-(pygame.time.get_ticks()%(1050*10))/1050)), (900, 600), (0, 192, 0))
+    Camera.draw_text("X: "+str(int(Oswaldo.x[0]))+" Y: "+str(int(Oswaldo.x[1])), (0, 600), RED)
+    Camera.draw_text("Temps: "+str(int(21-(pygame.time.get_ticks()%(1050*20))/1050)), (900, 600), GREEN)
+    Camera.draw_text("Oswaldo", (640, 0), BROWN)
     pygame.display.flip()
 
     # Gestion du temps
-    if pygame.time.get_ticks()%(1050*10) <= 1:
+    if pygame.time.get_ticks()%(1050*20) <= 1:
         Oswaldo.x = START_POINT.copy()
         Oswaldo.v = [0, 0]
     timer.tick(1200)
