@@ -67,8 +67,15 @@ class Object:
         self.render = pygame.Rect(self.x[0]-self.size[0]/2,
             self.x[1]-self.size[1]/2, self.size[0], self.size[1])
 
+    def collide(self, thing) -> bool:
+        if thing.x[1] <= self.x[1]+self.size[1]/2 and thing.x[1] >= self.x[1]-self.size[1]/2:
+            if thing.x[0] <= self.x[0]+self.size[0]/2  and thing.x[0] >= self.x[0]-self.size[0]/2:
+                return True
+        return False
+
+
 # Définition d'un objet triangle (bientôt déprécié)
-class Thing():
+class Thing:
     def __init__(self, origin: list):
         self.v = [0, 0]
         self.color = (0, 0, 0)
@@ -76,6 +83,10 @@ class Thing():
         self.points[0] = origin
         self.points[1] = [origin[0]+10, origin[1]]
         self.points[2] = [origin[0]+10, origin[1]-10]
+
+    def update(self):
+        self.points[1] = [self.points[0][0]+10, self.points[0][1]]
+        self.points[2] = [self.points[0][0]+10, self.points[0][1]-10]
 
 
 # Définition d'un objet image
@@ -165,12 +176,13 @@ score = 0
 platform_i = 0
 game_state = "MENU"
 playing = True
+finish = False
 
 # Grandeurs physiques
 START_POINT = [-320, 680] # Unité: 'px'
 FPS = 200 # Unité: 's-1'
-GRAVITY = 100 # Unité: 'px.s-2'
-CYCLE_TIME = 10 # Unité: 's'
+GRAVITY = 90 # Unité: 'px.s-2'
+CYCLE_TIME = 100 # Unité: 's'
 TIME_OFFSET = 0 # Unité: 'ms'
 
 # Couleurs
@@ -182,6 +194,7 @@ RED = (192, 0, 0)
 YELLOW = (192, 192, 0)
 BLUE = (0, 0, 192)
 GOLD = (198, 208, 32)
+PURPLE = (100, 0, 255)
 
 # Initialisation du rendu graphique
 pygame.init()
@@ -192,10 +205,62 @@ play_music("musics/MainTheme.mp3", True)
 
 ## Définition des entités
 Oswaldo = Player(START_POINT.copy(), "images/Oswaldo.png")
-Platforms = [Platform([640, 710], [1280, 20]), Platform([-320, 710], [128, 20]), Platform([200, 610], [128, 20])]
-Money = [Thing([128, 690]), Thing([256, 690]), Thing([1120, 690])]
+Platforms = []
+Exits = []
+Money = []
 mi = 0
 
+## Lecture d'un fichier texte contenant le niveau
+def reading_old_format(filename: str):
+    file = open(filename)
+    index = 0
+    type = 0
+    platform = Platform([0, 0], [0, 0])
+    thing = Thing([0, 0])
+    exit = Object([0, 0], [20, 20])
+    for line in file:
+        for word in line.split():
+            if index == 0 and word == "Platform":
+                type = 1
+            elif index == 0 and word == "Thing":
+                type = 2
+            elif index == 0 and word == "Exit":
+                type = 3
+            if type == 1:
+                if index == 1:
+                    platform.x[0] = int(word)
+                elif index == 2:
+                    platform.x[1] = int(word)
+                elif index == 3:
+                    platform.size[0] = int(word)
+                elif index == 4:
+                    platform.size[1] = int(word)
+                    Platforms.append(platform)
+                    platform = Platform([0, 0], [0, 0])
+                    index = -1
+                    type = 0
+            elif type == 2:
+                if index == 1:
+                    thing.points[0][0] = int(word)
+                elif index == 2:
+                    thing.points[0][1] = int(word)
+                    thing.update()
+                    Money.append(thing)
+                    thing = Thing([0, 0])
+                    index = -1
+                    type = 0
+            elif type == 3:
+                if index == 1:
+                    exit.x[0] = int(word)
+                elif index == 2:
+                    exit.x[1] = int(word)
+                    Exits.append(exit)
+                    exit = Object([0, 0], [20, 20])
+                    index = -1
+                    type = 0
+            index += 1
+
+reading_old_format("Level 1.txt")
 ## JEU ASSUMANT QUE LA TERRE EST PLATE (C'EST VRAI EN PLUS!)##
 while playing:
     Camera.screen.fill("black")
@@ -207,9 +272,12 @@ while playing:
                 break
             if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
                 game_state = "GAME"
+                finish = False
                 break
         Camera.draw_text("Appuyez sur Entrée", (Camera.screen.get_width()/2, Camera.screen.get_height()/2), WHITE)
         Camera.draw_text("Oswaldo", (640, 0), BROWN)
+        if finish:
+            Camera.draw_text("You finished Level 1!", (640, 200), PURPLE)
         pygame.display.flip()
         timer.tick(FPS)
         TIME_OFFSET = pygame.time.get_ticks()
@@ -297,6 +365,8 @@ while playing:
         Camera.draw(Platforms[n], BROWN)
     for n in range(len(Money)):
         Camera.draw_triangle(Money[n], LEAF)
+    for n in range(len(Exits)):
+        Camera.draw(Exits[n], PURPLE)
     Camera.draw_image(Oswaldo)
     Camera.draw_text("X: "+str(int(Oswaldo.x[0]))+" Y: "+str(int(Oswaldo.x[1])), (0, 600), RED)
     Camera.draw_text("Temps: "+str(CYCLE_TIME-(int((pygame.time.get_ticks()-TIME_OFFSET)/1000)%CYCLE_TIME)), (300, 600), GREEN)
@@ -311,6 +381,15 @@ while playing:
         Oswaldo.v = [0, 0]
         TIME_OFFSET = pygame.time.get_ticks()
     timer.tick(FPS)
+
+    # Cas où l'on termine le niveau
+    for out in Exits:
+        if out.collide(Oswaldo):
+            game_state = "MENU"
+            Oswaldo.x = START_POINT.copy()
+            Oswaldo.v = [0, 0]
+            TIME_OFFSET = pygame.time.get_ticks()
+            finish = True
 
 # Fin du jeu
 pygame.quit()
