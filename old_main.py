@@ -68,8 +68,8 @@ class Object:
             self.x[1]-self.size[1]/2, self.size[0], self.size[1])
 
     def collide(self, thing) -> bool:
-        if thing.x[1] <= self.x[1]+self.size[1]/2 and thing.x[1] >= self.x[1]-self.size[1]/2:
-            if thing.x[0] <= self.x[0]+self.size[0]/2  and thing.x[0] >= self.x[0]-self.size[0]/2:
+        if thing.x[1]+self.size[1] <= self.x[1]+self.size[1]/2 and thing.x[1]+self.size[1] >= self.x[1]-self.size[1]/2:
+            if thing.x[0]+self.size[0] <= self.x[0]+self.size[0]/2  and thing.x[0]+self.size[0] >= self.x[0]-self.size[0]/2:
                 return True
         return False
 
@@ -174,15 +174,16 @@ class Player(ImgObject):
 ## Variables
 score = 0
 platform_i = 0
+level = 1
 game_state = "MENU"
 playing = True
 finish = False
 
 # Grandeurs physiques
-START_POINT = [-320, 680] # Unité: 'px'
+start_point = [-320, 680] # Unité: 'px'
 FPS = 200 # Unité: 's-1'
 GRAVITY = 90 # Unité: 'px.s-2'
-CYCLE_TIME = 100 # Unité: 's'
+CYCLE_TIME = 30 # Unité: 's'
 TIME_OFFSET = 0 # Unité: 'ms'
 
 # Couleurs
@@ -204,7 +205,7 @@ timer = pygame.time.Clock()
 play_music("musics/MainTheme.mp3", True)
 
 ## Définition des entités
-Oswaldo = Player(START_POINT.copy(), "images/Oswaldo.png")
+Oswaldo = Player(start_point.copy(), "images/Oswaldo.png")
 Platforms = []
 Exits = []
 Money = []
@@ -226,6 +227,8 @@ def reading_old_format(filename: str):
                 type = 2
             elif index == 0 and word == "Exit":
                 type = 3
+            elif index == 0 and word == "Start":
+                type = 4
             if type == 1:
                 if index == 1:
                     platform.x[0] = int(word)
@@ -258,9 +261,15 @@ def reading_old_format(filename: str):
                     exit = Object([0, 0], [20, 20])
                     index = -1
                     type = 0
+            elif type == 4:
+                if index == 1:
+                    start_point[0] = int(word)
+                elif index == 2:
+                    start_point[1] = int(word)
+                    index = -1
+                    type = 0
             index += 1
 
-reading_old_format("Level 1.txt")
 ## JEU ASSUMANT QUE LA TERRE EST PLATE (C'EST VRAI EN PLUS!)##
 while playing:
     Camera.screen.fill("black")
@@ -272,12 +281,13 @@ while playing:
                 break
             if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
                 game_state = "GAME"
+                reading_old_format("levels\\"+str(level)+".txt")
                 finish = False
                 break
         Camera.draw_text("Appuyez sur Entrée", (Camera.screen.get_width()/2, Camera.screen.get_height()/2), WHITE)
         Camera.draw_text("Oswaldo", (640, 0), BROWN)
         if finish:
-            Camera.draw_text("You finished Level 1!", (640, 200), PURPLE)
+            Camera.draw_text("You finished Level "+str(level-1)+"!", (640, 200), PURPLE)
         pygame.display.flip()
         timer.tick(FPS)
         TIME_OFFSET = pygame.time.get_ticks()
@@ -317,11 +327,11 @@ while playing:
             break
         elif not Platforms[k].on_platform(Oswaldo) or (Platforms[k].on_platform(Oswaldo) and Oswaldo.v[1] < 0) and k == len(Platforms)-1:
             # La vitesse est limitée
-            Oswaldo.v[1] = max(min(Oswaldo.v[1]+GRAVITY/FPS, Oswaldo.MAX_SPEED), -Oswaldo.MAX_SPEED)
-            Oswaldo.x[1] += Oswaldo.v[1]/FPS
-    Oswaldo.x[0] += Oswaldo.v[0]/FPS
-    if Oswaldo.v[0] > 0 and Oswaldo.x[0] > START_POINT[0]:
-        score += abs(Oswaldo.v[0]/FPS/25)
+            Oswaldo.v[1] = max(min(Oswaldo.v[1]+GRAVITY/timer.get_fps(), Oswaldo.MAX_SPEED), -Oswaldo.MAX_SPEED)
+            Oswaldo.x[1] += Oswaldo.v[1]/timer.get_fps()
+    Oswaldo.x[0] += Oswaldo.v[0]/timer.get_fps()
+    if Oswaldo.v[0] > 0 and Oswaldo.x[0] > start_point[0]:
+        score += abs(Oswaldo.v[0]/timer.get_fps()/25)
 
 
     # Gestion du clavier
@@ -352,7 +362,6 @@ while playing:
             mi = 0
             if len(Money) == 0:
                 break
-            print(mi)
         else:
             mi += 1
     mi = 0
@@ -374,22 +383,27 @@ while playing:
     Camera.draw_text("Oswaldo", (640, 0), WHITE)
     pygame.display.flip()
 
-    # Gestion du temps
-    if int((pygame.time.get_ticks()-TIME_OFFSET)/1000) == CYCLE_TIME:
-        game_state = "UPGRADE"
-        Oswaldo.x = START_POINT.copy()
-        Oswaldo.v = [0, 0]
-        TIME_OFFSET = pygame.time.get_ticks()
-    timer.tick(FPS)
-
     # Cas où l'on termine le niveau
     for out in Exits:
         if out.collide(Oswaldo):
             game_state = "MENU"
-            Oswaldo.x = START_POINT.copy()
+            Oswaldo.x = start_point.copy()
             Oswaldo.v = [0, 0]
             TIME_OFFSET = pygame.time.get_ticks()
+            Platforms.clear()
+            Money.clear()
+            Exits.clear()
+            level += 1
+            GRAVITY -= 20
             finish = True
+
+    # Gestion du temps
+    if int((pygame.time.get_ticks()-TIME_OFFSET)/1000) == CYCLE_TIME:
+        game_state = "UPGRADE"
+        Oswaldo.x = start_point.copy()
+        Oswaldo.v = [0, 0]
+        TIME_OFFSET = pygame.time.get_ticks()
+    timer.tick(FPS)
 
 # Fin du jeu
 pygame.quit()
