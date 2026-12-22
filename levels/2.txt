@@ -1,0 +1,12 @@
+Start -500 0
+Platform -500 700 670 20
+Platform 640 690 1280 20
+Platform 1300 480 256 20
+Platform 1420 250 64 20
+Platform 1480 10 128 20
+Platform 1600 0 1000 20
+Thing -100 690
+Thing 256 690
+Thing 1300 450
+Thing 1500 450
+Exit 2000 -10
